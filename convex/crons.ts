@@ -1,48 +1,45 @@
 import { cronJobs } from "convex/server";
 import { internal } from "./_generated/api";
 import { FEED_CONFIG } from "./functions/feed";
-// import { internal } from "./_generated/api";
 
 const crons = cronJobs();
 
-// crons.interval(
-//   "clear tasks",
-//   { minutes: 1 }, // every minute
-//   internal.messages.clearAll,
-// );
+// @limitation The app is in maintenance mode: every cron below runs far less often
+// than it was designed for, to keep function calls and stored rows low.
+// Restore the original frequencies (noted on each job) if the app becomes active again.
 
+// @limitation Was two jobs: 0-72h every hour and 72h-(freeze + 24h) every 24 hours.
+// Now one job covering every post until it freezes. The window ends 24h after the
+// freeze age, longer than the 12h interval, so every post is still frozen.
 crons.interval(
-  "update recent feed scores (0h to 72h)",
-  { hours: 1 }, // every 1 hour
+  "update feed scores (0h to freeze + 24h)",
+  { hours: 12 },
   internal.crons.feedRecentUpdate._internal,
-  { minAgeHours: 0, maxAgeHours: 72 }
+  { minAgeHours: 0, maxAgeHours: FEED_CONFIG.FREEZE_AGE_HOURS + 24 }
 )
 
-crons.interval(
-  "update feed scores (72h to X days)",
-  { hours: 24 }, // every 24 hours
-  internal.crons.feedRecentUpdate._internal,
-  { minAgeHours: 72, maxAgeHours: FEED_CONFIG.FREEZE_AGE_HOURS + 24 }
-)
-
-// Update statistics every 24 hours
-crons.daily(
+// @limitation Was every 24 hours. The "last 24h" admin figure is now up to a week old.
+crons.weekly(
   "update admin statistics",
-  { hourUTC: 12, minuteUTC: 0 }, // every 24 hours
+  { dayOfWeek: "monday", hourUTC: 12, minuteUTC: 0 },
   internal.crons.updateStatistics._internal,
 )
 
+// @limitation Was every 12 hours. Each prediction in review is still notified at
+// least twice within its 3-day window.
 crons.interval(
   "send notifications for predictions in review for less than 3 days",
-  { hours: 12 }, // every 12 hours
+  { hours: 24 },
   internal.crons.notifyInReviews._internal,
   { maxAgeDays: 3 }
 )
 
-// Generate Wardrobe Background job every 24 hours
-crons.daily(
-  "generate daily suggested wardrobes",
-  { hourUTC: 2, minuteUTC: 0 },
+// @limitation The app is in maintenance, we don't need so many cron jobs.
+// Was daily: each run starts 51 workflows (3 palettes x 17 styles), and each one scans
+// the whole items table. Now once a year, on January 1st at 02:00 UTC.
+crons.cron(
+  "generate yearly suggested wardrobes",
+  "0 2 1 1 *",
   internal.crons.generateWardrobe._internal,
   {}
 )
