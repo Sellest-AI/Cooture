@@ -2,17 +2,21 @@ import { v } from "convex/values";
 import { api, internal } from "../../../_generated/api";
 import { internalMutation } from "../../../procedures";
 
+// @limitation The app is in maintenance mode: bots act far less often than designed,
+// to keep function calls, notifications and stored rows low.
+// Restore the original values (noted on each field) if the app becomes active again.
 const CONFIG = {
-  cronFrequency: [12, 20], // in hours, the cron will run every 8 to 12 hours randomly to avoid all bots running at the same time
+  cronFrequency: [144, 192], // in hours (about once a week), random so bots don't all run at once. Was [12, 20]
+  feedSize: 50, // feed posts read to pick from. Was 200 (likes) and 100 (bookmarks)
   like: {
-    amount: 5, // Number of items to like per cron
+    amount: 3, // Number of items to like per cron. Was 5
     minDelay: 1, // in minutes
     maxDelay: 3, // in minutes
     stackDelay: 30, // in seconds
     followChance: 0.1, // 0.1% chance to follow the person
   },
   bookmark: {
-    amount: 3, // Number of items to bookmark per cron
+    amount: 1, // Number of items to bookmark per cron. Was 10 (the code ignored this setting)
     minDelay: 3, // in minutes
     maxDelay: 7, // in minutes
     stackDelay: 30, // in seconds
@@ -30,7 +34,7 @@ export const _internal = internalMutation({
     await ctx.runMutation(internal.router.admin.bots.crons._internal_step_likes, { id: args.id });
     await ctx.runMutation(internal.router.admin.bots.crons._internal_step_bookmark, { id: args.id });
 
-    // Trigger the cron again in 8-12 hours
+    // Trigger the cron again in cronFrequency hours
     const randomDelay = Math.floor(Math.random() * ((CONFIG.cronFrequency[1] * 60 * 60 * 1000) - (CONFIG.cronFrequency[0] * 60 * 60 * 1000) + 1) + (CONFIG.cronFrequency[0] * 60 * 60 * 1000));
     const scheduledFunctionId = await ctx.scheduler.runAfter(randomDelay, internal.router.admin.bots.crons._internal, {
       id: args.id,
@@ -45,11 +49,11 @@ export const _internal_step_bookmark = internalMutation({
   args: { id: v.id('users') },
   handler: async (ctx, args) => {
     const getPaginated = await ctx.runQuery(api.router.feed.getPaginated.anon, {
-      paginationOpts: { numItems: 100, cursor: null },
+      paginationOpts: { numItems: CONFIG.feedSize, cursor: null },
       maxAge: Date.now()
     });
 
-    const randoms = getPaginated.page.sort(() => 0.5 - Math.random()).slice(0, 10);
+    const randoms = getPaginated.page.sort(() => 0.5 - Math.random()).slice(0, CONFIG.bookmark.amount);
 
     let index = 0;
     for (const item of randoms) {
@@ -74,7 +78,7 @@ export const _internal_step_likes = internalMutation({
   args: { id: v.id('users') },
   handler: async (ctx, args) => {
     const getPaginated = await ctx.runQuery(api.router.feed.getPaginated.anon, {
-      paginationOpts: { numItems: 200, cursor: null },
+      paginationOpts: { numItems: CONFIG.feedSize, cursor: null },
       maxAge: Date.now()
     });
 

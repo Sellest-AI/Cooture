@@ -44,4 +44,14 @@ crons.cron(
   {}
 )
 
+// Finished workflows are never cleaned up by the workflow component: their journal
+// (`steps` table) stays forever. Purge them once a week, on Sunday so the Monday
+// statistics run is long finished and the next one has not started.
+crons.weekly(
+  "purge finished workflows",
+  { dayOfWeek: "sunday", hourUTC: 3, minuteUTC: 0 },
+  internal.crons.purgeWorkflows._internal,
+  {}
+)
+
 export default crons;

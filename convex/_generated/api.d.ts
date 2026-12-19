@@ -13,6 +13,7 @@ import type * as crons from "../crons.js";
 import type * as crons_feedRecentUpdate from "../crons/feedRecentUpdate.js";
 import type * as crons_generateWardrobe from "../crons/generateWardrobe.js";
 import type * as crons_notifyInReviews from "../crons/notifyInReviews.js";
+import type * as crons_purgeWorkflows from "../crons/purgeWorkflows.js";
 import type * as crons_updateStatistics from "../crons/updateStatistics.js";
 import type * as env from "../env.js";
 import type * as functions_auth_testAccount from "../functions/auth/testAccount.js";
@@ -334,6 +335,7 @@ declare const fullApi: ApiFromModules<{
   "crons/feedRecentUpdate": typeof crons_feedRecentUpdate;
   "crons/generateWardrobe": typeof crons_generateWardrobe;
   "crons/notifyInReviews": typeof crons_notifyInReviews;
+  "crons/purgeWorkflows": typeof crons_purgeWorkflows;
   "crons/updateStatistics": typeof crons_updateStatistics;
   env: typeof env;
   "functions/auth/testAccount": typeof functions_auth_testAccount;
